@@ -260,7 +260,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .master[aria-pressed="false"] .power { background: #293e66; color: #c7d7ff; }
 .chips {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 0;
   gap: 5px;
 }
@@ -270,11 +270,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 9px;
   background: var(--surface);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 2px;
   text-decoration: none;
-  font-size: clamp(.72rem, 3.25vw, .87rem);
+  font-size: clamp(.65rem, 3vw, .81rem);
 }
 .chips .icon { width: 16px; height: 16px; }
 .plan {
@@ -305,6 +306,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .plan-shape::after { right: -3px; height: 28px; width: 6px; top: 41%; }
 .plan-shape .beam { width: 79%; height: 5px; background: #64779d; border-radius: 4px; opacity: .48; }
 .plan-shape[data-on="true"] .beam { background: #ddecff; opacity: 1; box-shadow: 0 0 13px 3px #8daeffb0; }
+.socket-points {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  justify-items: center;
+}
+.socket-point.icon-button { border: 1px solid #5874a8; background: #101b32; }
+.socket-point.icon-button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px #738df280;
+}
+.socket-row small { display: block; }
+.socket-row .toggle { flex: none; }
 .plan-door {
   z-index: 1;
   position: absolute;
@@ -558,7 +574,6 @@ input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); min-h
 }
 @media (min-width: 550px) { .app { box-shadow: 0 0 0 1px #293a5a, 0 0 55px #0008; } }
 @media (max-width: 350px) {
-  .chips a { flex-direction: column; gap: 2px; }
   .angle-mark { width: 34px; height: 33px; }
   .photo-card { min-height: 290px; }
   .card { padding: 11px; }

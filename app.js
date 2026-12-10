@@ -9,6 +9,7 @@ const houses = {
   sul: { name: "Casa do Sul", place: "Alentejo" }
 };
 const controls = {
+  tomadas: ["Tomadas", "plug"],
   portas: ["Portas", "door"],
   iluminacao: ["Iluminação", "lights"],
   clima: ["Clima", "ac"],
@@ -42,10 +43,11 @@ const rotationModes = {
 };
 const anglePresets = Array.from({ length: 11 }, (_, i) => i * 32);
 const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const socketLabels = ["Tomada 01", "Tomada 02"];
 const angleFormat = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 });
 const displayAngle = value => angleFormat.format(value) + "°";
 const initialHouse = angle => ({
-  main: true, doors: [false, true], lightOn: true, intensity: 30, lightMode: "Night",
+  main: true, sockets: [true, false], doors: [false, true], lightOn: true, intensity: 30, lightMode: "Night",
   climateOn: true, temperature: 23, acMode: "Automático", rotationMode: null,
   current: angle, destination: null, moving: false, motionId: 0, schedule: [],
   scenes: sampleScenes.map(scene => ({ ...scene })), devices: []
@@ -230,12 +232,30 @@ function compass(home) {
 
 function plan(home) {
   let detail = '<div class="beam"></div>';
+  if (route === "tomadas") {
+    detail = `<div class="socket-points">${socketLabels.map((label, index) =>
+      action(icon("plug"), "alternar-tomada", index, "icon-button socket-point",
+        `aria-label="${label} na planta" ${pressed(home.sockets[index])}`)).join("")}</div>`;
+  }
   if (route === "portas") {
     detail = home.doors.map((door, index) => action("<span></span>", "porta", index,
       "plan-door" + (index ? " side" : ""), `aria-label="Selecionar Porta ${index + 1} na planta" ${pressed(door)}`)).join("");
   }
   if (route === "clima") detail = `<div class="plan-air" data-on="${home.climateOn}">${'<span class="vent"></span>'.repeat(5)}</div>`;
   return `<div class="plan" aria-label="Planta da casa"><div class="plan-shape" data-on="${home.lightOn}">${detail}</div></div>`;
+}
+
+function sockets(home) {
+  return `<div class="stack compact">
+    <h2>Tomadas</h2>
+    ${socketLabels.map((label, index) => {
+      const on = home.sockets[index];
+      return `<div class="row socket-row">${icon("plug")}
+        <div class="fill"><strong>${label}</strong><small class="muted">${on ? "Ligada" : "Desligada"}</small></div>
+        ${toggle(label, "alternar-tomada", index, on)}
+      </div>`;
+    }).join("")}
+  </div>`;
 }
 
 function doors(home) {
@@ -326,7 +346,7 @@ function rotationSchedule(home) {
 
 function houseControls() {
   const home = currentHouse();
-  const body = { portas: doors, iluminacao: lights, clima: climate, rotacao: rotation }[route];
+  const body = { tomadas: sockets, portas: doors, iluminacao: lights, clima: climate, rotacao: rotation }[route];
   return houseHeader(true) + section(`<h1 class="sr">${titles[route]}</h1>
     ${route === "rotacao" ? compass(home) : plan(home)}${chips()}${body(home)}`);
 }
@@ -602,6 +622,7 @@ function render(target = route) {
   const changed = target !== route;
   const scrollY = window.scrollY;
   const focused = document.activeElement?.dataset;
+  const focusedLabel = document.activeElement?.getAttribute("aria-label");
   route = target;
   if (route === "qr" && !state.qrDeadline) state.qrDeadline = Date.now() + 32000;
   if (route === "editar-acao" && !state.draft) startDraft(-1);
@@ -618,7 +639,8 @@ function render(target = route) {
   window.scrollTo(0, changed ? 0 : scrollY);
   if (!changed && focused?.action) {
     [...app.querySelectorAll("[data-action]")].find(node =>
-      node.dataset.action === focused.action && node.dataset.value === focused.value
+      node.dataset.action === focused.action && node.dataset.value === focused.value &&
+      node.getAttribute("aria-label") === focusedLabel
     )?.focus({ preventScroll: true });
   }
   if (route === "qr") {
@@ -757,7 +779,7 @@ function master(home) {
     render();
     return;
   }
-  showSheet("Master Controller", "<p>Fechar as portas, desligar a iluminação e o clima e desativar as Smart Actions?</p>",
+  showSheet("Master Controller", "<p>Fechar as portas, desligar as tomadas, a iluminação e o clima e desativar as Smart Actions?</p>",
     action("Fechar e desligar", "confirmar-master", "", "button primary"));
 }
 
@@ -781,6 +803,7 @@ const commands = {
   },
   "porta"(index) { state.door = Number(index); render(); },
   "estado-porta"(value, home) { home.doors[state.door] = value === "true"; render(); },
+  "alternar-tomada"(index, home) { home.sockets[index] = !home.sockets[index]; render(); },
   "ligar-luzes"(_, home) { home.lightOn = !home.lightOn; render(); },
   "modo-luz"(value, home) { home.lightMode = value; home.lightOn = true; render(); },
   "ligar-clima"(_, home) { home.climateOn = !home.climateOn; render(); },
@@ -798,6 +821,7 @@ const commands = {
   "master"(_, home) { master(home); },
   "confirmar-master"(_, home) {
     home.main = false;
+    home.sockets.fill(false);
     home.doors.fill(false);
     home.lightOn = false;
     home.climateOn = false;
